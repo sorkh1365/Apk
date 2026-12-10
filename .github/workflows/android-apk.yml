@@ -34,10 +34,37 @@ jobs:
           sdkmanager "platforms;android-35" \
                      "build-tools;35.0.0"
 
-      - name: Align Java and Kotlin JVM targets
+      
+      - name: Fix Java and Kotlin targets
         run: |
-          sed -i '/android {/a\    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }' project/app/build.gradle.kts
-          sed -i '/buildFeatures {/i\    kotlinOptions { jvmTarget = "17" }' project/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("project/app/build.gradle.kts")
+          s = p.read_text()
+
+          if "import org.gradle.api.JavaVersion" not in s:
+              s = "import org.gradle.api.JavaVersion\n" + s
+
+          s = s.replace(
+              "android {",
+              """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """,
+              1
+          )
+
+          p.write_text(s)
+          print("Java and Kotlin targets fixed.")
+          PY
+
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
